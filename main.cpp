@@ -225,122 +225,83 @@ std::ostream& operator<<(std::ostream& os, Fix16 value)
 //============================================================================
 // SINE TABLE
 //
-// Exact values from sin.asm.
+// 256-entry signed 16.16 lookup table. Values preserve the exact
+// quantized values from the original quarter-wave table and its symmetry.
+// The 8-bit angle convention matches sin.asm / rot.asm.
 //
-// The original table contains 256 entries. The first quarter-wave
-// (0..64) is sufficient to reconstruct all 256 entries by symmetry.
-//
-// Angle convention:
 //   0   =   0 degrees
 //   64  =  90 degrees
 //   128 = 180 degrees
 //   192 = 270 degrees
 //============================================================================
 
-static constexpr std::array<uint32_t, 65> SineQuarterTable =
+static constexpr std::array<uint32_t, 256> SineTable =
 {
-    0x00000000, // 0
-    0x00000648, // 1
-    0x00000C90, // 2
-    0x000012D5, // 3
-    0x00001918, // 4
-    0x00001F56, // 5
-    0x00002590, // 6
-    0x00002BC4, // 7
-    0x000031F1, // 8
-    0x00003817, // 9
-    0x00003E34, // 10
-    0x00004447, // 11
-    0x00004A50, // 12
-    0x0000504D, // 13
-    0x0000563E, // 14
-    0x00005C22, // 15
-    0x000061F8, // 16
-    0x000067BE, // 17
-    0x00006D74, // 18
-    0x0000731A, // 19
-    0x000078AD, // 20
-    0x00007E2F, // 21
-    0x0000839C, // 22
-    0x000088F6, // 23
-    0x00008E3A, // 24
-    0x00009368, // 25
-    0x00009880, // 26
-    0x00009D80, // 27
-    0x0000A268, // 28
-    0x0000A736, // 29
-    0x0000ABEB, // 30
-    0x0000B086, // 31
-    0x0000B505, // 32
-    0x0000B968, // 33
-    0x0000BDAF, // 34
-    0x0000C1D8, // 35
-    0x0000C5E4, // 36
-    0x0000C9D1, // 37
-    0x0000CD9F, // 38
-    0x0000D14D, // 39
-    0x0000D4DB, // 40
-    0x0000D848, // 41
-    0x0000DB94, // 42
-    0x0000DEBE, // 43
-    0x0000E1C6, // 44
-    0x0000E4AA, // 45
-    0x0000E76C, // 46
-    0x0000EA0A, // 47
-    0x0000EC83, // 48
-    0x0000EED9, // 49
-    0x0000F109, // 50
-    0x0000F314, // 51
-    0x0000F4FA, // 52
-    0x0000F6BA, // 53
-    0x0000F854, // 54
-    0x0000F9C8, // 55
-    0x0000FB15, // 56
-    0x0000FC3B, // 57
-    0x0000FD3B, // 58
-    0x0000FE13, // 59
-    0x0000FEC4, // 60
-    0x0000FF4E, // 61
-    0x0000FFB1, // 62
-    0x0000FFEC, // 63
-    0x00010000  // 64
+    0x00000000, 0x00000648, 0x00000C90, 0x000012D5, //   0-  3
+    0x00001918, 0x00001F56, 0x00002590, 0x00002BC4, //   4-  7
+    0x000031F1, 0x00003817, 0x00003E34, 0x00004447, //   8- 11
+    0x00004A50, 0x0000504D, 0x0000563E, 0x00005C22, //  12- 15
+    0x000061F8, 0x000067BE, 0x00006D74, 0x0000731A, //  16- 19
+    0x000078AD, 0x00007E2F, 0x0000839C, 0x000088F6, //  20- 23
+    0x00008E3A, 0x00009368, 0x00009880, 0x00009D80, //  24- 27
+    0x0000A268, 0x0000A736, 0x0000ABEB, 0x0000B086, //  28- 31
+    0x0000B505, 0x0000B968, 0x0000BDAF, 0x0000C1D8, //  32- 35
+    0x0000C5E4, 0x0000C9D1, 0x0000CD9F, 0x0000D14D, //  36- 39
+    0x0000D4DB, 0x0000D848, 0x0000DB94, 0x0000DEBE, //  40- 43
+    0x0000E1C6, 0x0000E4AA, 0x0000E76C, 0x0000EA0A, //  44- 47
+    0x0000EC83, 0x0000EED9, 0x0000F109, 0x0000F314, //  48- 51
+    0x0000F4FA, 0x0000F6BA, 0x0000F854, 0x0000F9C8, //  52- 55
+    0x0000FB15, 0x0000FC3B, 0x0000FD3B, 0x0000FE13, //  56- 59
+    0x0000FEC4, 0x0000FF4E, 0x0000FFB1, 0x0000FFEC, //  60- 63
+    0x00010000, 0x0000FFEC, 0x0000FFB1, 0x0000FF4E, //  64- 67
+    0x0000FEC4, 0x0000FE13, 0x0000FD3B, 0x0000FC3B, //  68- 71
+    0x0000FB15, 0x0000F9C8, 0x0000F854, 0x0000F6BA, //  72- 75
+    0x0000F4FA, 0x0000F314, 0x0000F109, 0x0000EED9, //  76- 79
+    0x0000EC83, 0x0000EA0A, 0x0000E76C, 0x0000E4AA, //  80- 83
+    0x0000E1C6, 0x0000DEBE, 0x0000DB94, 0x0000D848, //  84- 87
+    0x0000D4DB, 0x0000D14D, 0x0000CD9F, 0x0000C9D1, //  88- 91
+    0x0000C5E4, 0x0000C1D8, 0x0000BDAF, 0x0000B968, //  92- 95
+    0x0000B505, 0x0000B086, 0x0000ABEB, 0x0000A736, //  96- 99
+    0x0000A268, 0x00009D80, 0x00009880, 0x00009368, // 100-103
+    0x00008E3A, 0x000088F6, 0x0000839C, 0x00007E2F, // 104-107
+    0x000078AD, 0x0000731A, 0x00006D74, 0x000067BE, // 108-111
+    0x000061F8, 0x00005C22, 0x0000563E, 0x0000504D, // 112-115
+    0x00004A50, 0x00004447, 0x00003E34, 0x00003817, // 116-119
+    0x000031F1, 0x00002BC4, 0x00002590, 0x00001F56, // 120-123
+    0x00001918, 0x000012D5, 0x00000C90, 0x00000648, // 124-127
+    0x00000000, 0xFFFFF9B8, 0xFFFFF370, 0xFFFFED2B, // 128-131
+    0xFFFFE6E8, 0xFFFFE0AA, 0xFFFFDA70, 0xFFFFD43C, // 132-135
+    0xFFFFCE0F, 0xFFFFC7E9, 0xFFFFC1CC, 0xFFFFBBB9, // 136-139
+    0xFFFFB5B0, 0xFFFFAFB3, 0xFFFFA9C2, 0xFFFFA3DE, // 140-143
+    0xFFFF9E08, 0xFFFF9842, 0xFFFF928C, 0xFFFF8CE6, // 144-147
+    0xFFFF8753, 0xFFFF81D1, 0xFFFF7C64, 0xFFFF770A, // 148-151
+    0xFFFF71C6, 0xFFFF6C98, 0xFFFF6780, 0xFFFF6280, // 152-155
+    0xFFFF5D98, 0xFFFF58CA, 0xFFFF5415, 0xFFFF4F7A, // 156-159
+    0xFFFF4AFB, 0xFFFF4698, 0xFFFF4251, 0xFFFF3E28, // 160-163
+    0xFFFF3A1C, 0xFFFF362F, 0xFFFF3261, 0xFFFF2EB3, // 164-167
+    0xFFFF2B25, 0xFFFF27B8, 0xFFFF246C, 0xFFFF2142, // 168-171
+    0xFFFF1E3A, 0xFFFF1B56, 0xFFFF1894, 0xFFFF15F6, // 172-175
+    0xFFFF137D, 0xFFFF1127, 0xFFFF0EF7, 0xFFFF0CEC, // 176-179
+    0xFFFF0B06, 0xFFFF0946, 0xFFFF07AC, 0xFFFF0638, // 180-183
+    0xFFFF04EB, 0xFFFF03C5, 0xFFFF02C5, 0xFFFF01ED, // 184-187
+    0xFFFF013C, 0xFFFF00B2, 0xFFFF004F, 0xFFFF0014, // 188-191
+    0xFFFF0000, 0xFFFF0014, 0xFFFF004F, 0xFFFF00B2, // 192-195
+    0xFFFF013C, 0xFFFF01ED, 0xFFFF02C5, 0xFFFF03C5, // 196-199
+    0xFFFF04EB, 0xFFFF0638, 0xFFFF07AC, 0xFFFF0946, // 200-203
+    0xFFFF0B06, 0xFFFF0CEC, 0xFFFF0EF7, 0xFFFF1127, // 204-207
+    0xFFFF137D, 0xFFFF15F6, 0xFFFF1894, 0xFFFF1B56, // 208-211
+    0xFFFF1E3A, 0xFFFF2142, 0xFFFF246C, 0xFFFF27B8, // 212-215
+    0xFFFF2B25, 0xFFFF2EB3, 0xFFFF3261, 0xFFFF362F, // 216-219
+    0xFFFF3A1C, 0xFFFF3E28, 0xFFFF4251, 0xFFFF4698, // 220-223
+    0xFFFF4AFB, 0xFFFF4F7A, 0xFFFF5415, 0xFFFF58CA, // 224-227
+    0xFFFF5D98, 0xFFFF6280, 0xFFFF6780, 0xFFFF6C98, // 228-231
+    0xFFFF71C6, 0xFFFF770A, 0xFFFF7C64, 0xFFFF81D1, // 232-235
+    0xFFFF8753, 0xFFFF8CE6, 0xFFFF928C, 0xFFFF9842, // 236-239
+    0xFFFF9E08, 0xFFFFA3DE, 0xFFFFA9C2, 0xFFFFAFB3, // 240-243
+    0xFFFFB5B0, 0xFFFFBBB9, 0xFFFFC1CC, 0xFFFFC7E9, // 244-247
+    0xFFFFCE0F, 0xFFFFD43C, 0xFFFFDA70, 0xFFFFE0AA, // 248-251
+    0xFFFFE6E8, 0xFFFFED2B, 0xFFFFF370, 0xFFFFF9B8, // 252-255
 };
-
-static const std::array<Fix16, 256>& GetSineTable()
-{
-    static const std::array<Fix16, 256> table = []
-    {
-        std::array<Fix16, 256> result{};
-
-        for (int angle = 0; angle < 256; ++angle)
-        {
-            uint32_t raw = 0;
-
-            if (angle <= 64)
-            {
-                raw = SineQuarterTable[angle];
-            }
-            else if (angle <= 128)
-            {
-                raw = SineQuarterTable[128 - angle];
-            }
-            else if (angle <= 192)
-            {
-                raw = 0u - SineQuarterTable[angle - 128];
-            }
-            else
-            {
-                raw = 0u - SineQuarterTable[256 - angle];
-            }
-
-            result[angle] = Fix16::from_wrapped(raw);
-        }
-
-        return result;
-    }();
-
-    return table;
-}
 
 //============================================================================
 // GET_SINE / GET_COSINE
@@ -348,13 +309,12 @@ static const std::array<Fix16, 256>& GetSineTable()
 
 static Fix16 GET_SINE(uint8_t angle)
 {
-    return GetSineTable()[angle];
+    return Fix16::from_wrapped(SineTable[angle]);
 }
 
 static Fix16 GET_COSINE(uint8_t angle)
 {
-    // Cosine is sine shifted by 90 degrees.
-    // uint8_t provides the required 0..255 wrap.
+    // Match the assembly macro: add 64, then use GET_SINE.
     return GET_SINE(static_cast<uint8_t>(angle + 64));
 }
 
